@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-// Each stage covers one part of the map. Purchases advance along this route.
+// Practice groups keep questions in the same part of the map.
 const stages = [
   [12, 20, 19, 58, 38],
   [39, 42, 37, 77, 44, 36],
@@ -20,7 +20,98 @@ const stages = [
   [7, 17, 8, 2],
   [74, 73, 9],
 ];
-const route = stages.flat();
+// Shared land boundaries of the regions drawn on the quiz map.
+const borders = [
+  [13, 56, 71],
+  [10, 27, 66],
+  [],
+  [14, 21, 28, 49, 50, 55, 67, 84],
+  [5, 16, 18, 60, 63, 75],
+  [4, 11, 63, 75],
+  [52, 59, 64],
+  [8, 17, 61, 74],
+  [7, 17],
+  [74],
+  [1, 26, 27, 28, 46, 62, 65, 66],
+  [5, 57, 75],
+  [20, 39],
+  [0, 57, 60, 71, 76],
+  [3, 48, 50, 58, 67],
+  [16, 18, 43, 54, 64, 81, 82],
+  [4, 15, 18, 59, 60, 64],
+  [7, 8, 61],
+  [4, 15, 16, 54, 63],
+  [20, 44, 53, 58, 77],
+  [12, 19, 37, 38, 39, 42, 58, 77],
+  [3, 24, 26, 28, 67],
+  [23, 34, 81, 82],
+  [22, 34, 40, 67],
+  [21, 26],
+  [27],
+  [10, 21, 24, 28, 62],
+  [1, 10, 25, 28],
+  [3, 10, 21, 26, 27, 84, 85],
+  [70],
+  [32, 37, 42, 51],
+  [32],
+  [30, 31, 51, 70, 79],
+  [40, 45, 48, 53, 58],
+  [22, 23, 35, 40, 41, 45, 78, 82],
+  [34, 36, 41, 43, 52, 53, 64, 78, 79],
+  [35, 44, 53, 77, 79],
+  [20, 30, 42, 51, 77, 79],
+  [20, 39, 50, 58, 69],
+  [12, 20, 38, 42, 47, 69],
+  [23, 33, 34, 45, 48, 67],
+  [34, 35, 45, 53],
+  [20, 30, 37, 39, 47],
+  [15, 35, 64, 78, 82],
+  [19, 36, 53, 77],
+  [33, 34, 40, 41, 53],
+  [10, 65, 66, 80],
+  [39, 42, 55, 69],
+  [14, 33, 40, 58, 67],
+  [3, 55, 84],
+  [3, 14, 38, 55, 58, 69],
+  [30, 32, 37, 79],
+  [6, 35, 64, 70, 79],
+  [19, 33, 35, 36, 41, 44, 45, 58],
+  [15, 18, 81],
+  [3, 47, 49, 50, 69],
+  [0, 61, 71, 72],
+  [11, 13, 75, 76],
+  [14, 19, 20, 33, 38, 48, 50, 53],
+  [6, 16, 60, 64],
+  [4, 13, 16, 59, 61, 71, 75, 76],
+  [7, 17, 56, 60, 71, 72, 74],
+  [10, 26, 65],
+  [4, 5, 18],
+  [6, 15, 16, 35, 43, 52, 59],
+  [10, 46, 62, 80],
+  [1, 10, 46],
+  [3, 14, 21, 23, 40, 48],
+  [],
+  [38, 39, 47, 50, 55],
+  [29, 32, 52, 79],
+  [0, 13, 56, 60, 61],
+  [56, 61, 73, 74],
+  [72, 74],
+  [7, 9, 61, 72, 73],
+  [4, 5, 11, 57, 60, 76],
+  [13, 57, 60, 75],
+  [19, 20, 36, 37, 44, 79],
+  [34, 35, 43, 82],
+  [32, 35, 36, 37, 51, 52, 70, 77],
+  [46, 65],
+  [15, 22, 54, 82],
+  [15, 22, 34, 43, 78, 81],
+  [86, 87],
+  [3, 28, 49, 85],
+  [28, 84, 86],
+  [83, 85],
+  [83, 88],
+  [87],
+];
 const start = stages[0];
 const key = 'my-atlas.collection.v1';
 let progress = {ids:[...start], coins:0};
@@ -103,11 +194,41 @@ function shuffled(list){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  return a;
 }
+// Start from Moscow so a distant unlock in an older save cannot seed a second frontier.
+function connectedRegions(ids){
+  const owned=new Set(ids), active=new Set([12]), pending=[12];
+  for(let i=0;i<pending.length;i++){
+    const id=pending[i];
+    for(const adjacent of borders[id]){
+      if(owned.has(adjacent) && !active.has(adjacent)){
+        active.add(adjacent);
+        pending.push(adjacent);
+      }
+    }
+  }
+  // Islands and exclaves have no land link on this map.
+  if(owned.has(68) && active.has(30))active.add(68);
+  if(owned.has(2) && active.has(74))active.add(2);
+  return active;
+}
 function practiceStages(){
-  // Older collections can contain faraway regions. They enter practice when reached.
-  const end=route.findIndex(id=>!progress.ids.includes(id));
-  const active=new Set(end<0?route:route.slice(0,end));
+  const active=connectedRegions(progress.ids);
   return stages.map(group=>group.filter(id=>active.has(id))).filter(group=>group.length);
+}
+function nextRegions(ids,count){
+  const owned=[...ids], result=[];
+  while(result.length<count && owned.length<regions.length){
+    const active=connectedRegions(owned);
+    const frontier=regions.filter(r=>!owned.includes(r.id) && borders[r.id].some(id=>active.has(id)));
+    const anchor=regions[owned.slice().reverse().find(id=>active.has(id))];
+    const distance=r=>Math.hypot(r.x-anchor.x,r.y-anchor.y);
+    // With the mainland complete, choose the nearer remaining detached region.
+    const candidates=frontier.length?frontier:regions.filter(r=>!owned.includes(r.id));
+    candidates.sort((a,b)=>distance(a)-distance(b) || a.id-b.id);
+    result.push(candidates[0]);
+    owned.push(candidates[0].id);
+  }
+  return result;
 }
 let reverseTour=false, visibleStage=null;
 function practiceQueue(){
@@ -208,9 +329,9 @@ function shop(){
 $('shop').onclick=()=>{$('receipt').textContent='';shop();$('collection').showModal()};
 $('close').onclick=()=>$('collection').close();
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
- const n=Number(b.dataset.buy), pool=route.filter(id=>!progress.ids.includes(id)).map(id=>regions[id]);
- if(n>progress.coins||n>pool.length)return;
- const opened=pool.slice(0,n);
+ const n=Number(b.dataset.buy);
+ if(n>progress.coins || n>regions.length-progress.ids.length)return;
+ const opened=nextRegions(progress.ids,n);
  progress.coins-=n;progress.ids.push(...opened.map(r=>r.id));save();
  reverseTour=true;bag=practiceQueue();shop();
  $('receipt').textContent='Добавлено: '+opened.map(r=>r.n).join(', ')+'.';
