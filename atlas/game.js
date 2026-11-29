@@ -34,7 +34,7 @@ function setZoom(value){
   map.style.width=map.style.height=zoom*100+'%';
   view.scrollLeft=x*view.clientWidth*zoom-view.clientWidth/2;
   view.scrollTop=y*view.clientHeight*zoom-view.clientHeight/2;
-  labels();
+
 }
 $('plus').onclick=()=>setZoom(zoom*1.7);
 $('minus').onclick=()=>setZoom(zoom/1.7);
@@ -44,27 +44,10 @@ function shuffled(list){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  return a;
 }
-function labels(){
-  $('labels').replaceChildren();
-  const scale=map.getScreenCTM()?.a || 1;
-  const size=12/scale;
-  const ids=mode==='cities'?[...progress.ids]:[];
-  if(phase!=='map' && target) {const i=ids.indexOf(target.id);if(i>=0)ids.splice(i,1);ids.push(target.id)}
-  const occupied=[];
-  for(const id of ids){
-    const r=regions[id], width=r.n.length*size*.55;
-    let y=r.y;
-    while(occupied.some(b=>Math.abs(r.x-b.x)<(width+b.w)/2 && Math.abs(y-b.y)<size*1.25))y+=size*1.3;
-    occupied.push({x:r.x,y,w:width});
-    if(y!==r.y)element('line',{x1:r.x,y1:r.y,x2:r.x,y2:y-size*.4},$('labels'));
-    const label=element('text',{x:r.x,y,'text-anchor':'middle','font-size':size},$('labels'));
-    label.textContent=r.n;
-    label.style.cursor='pointer'; label.style.pointerEvents='auto';label.onclick=()=>pick(id);
-  }
-}
 function refresh(){
   $('wallet').textContent=progress.ids.length+' / 89　·　🪙 '+progress.coins;
-  paths.forEach((p,id)=>p.classList.toggle('open',progress.ids.includes(id)));
+  const colors=['#dc9e4a','#7aaacc','#aa88bd','#64a99c','#c6ae67','#be9185'];
+  progress.ids.forEach((id,index)=>{paths[id].classList.add('open');paths[id].style.setProperty('--region',colors[index%colors.length])});
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(progress))}catch{}refresh()}
 function cityHint(r){
@@ -77,21 +60,18 @@ function round(){
   if(!bag.length)bag=shuffled(progress.ids);
   target=regions[bag.pop()]; phase='map'; firstTry=true; selected=null;
   for(const p of paths)p.classList.remove('right','wrong');
-  $('stage').textContent=mode==='board'?'У ДОСКИ · ШАГ 1 ИЗ 2':'ТРЕНИРОВКА';
-  if(mode==='cities'){
-    const hint=cityHint(target);
-    $('question').textContent=target.id===20?'Для какой области в атласах указывают город Москву?':hint==='город федерального значения'?'Покажи город федерального значения '+target.n:target.c+' — '+hint+' какого субъекта?';
-  } else $('question').textContent='Где находится '+target.n+'?';
-  $('status').textContent='Нажми на территорию на карте.';
+  $('stage').textContent=mode==='cities' ? (target.id===20?'Найди область по городу из атласа':cityHint(target)==='город федерального значения'?'Покажи федеральный город':'Найди субъект по городу') : mode==='board'?'У доски · Покажи на карте':'Где находится?';
+  $('question').textContent=mode==='cities'?target.c:target.n;
+  $('status').textContent='';
   $('next').hidden=$('form').hidden=true;
   $('answer').value='';
-  labels();
+
 }
 function finish(ok){
   phase='done';$('form').hidden=true;$('next').hidden=false;
   if(ok && firstTry){progress.coins++;save()}
   if(!firstTry && !bag.includes(target.id))bag.unshift(target.id);
-  labels();
+
 }
 function pick(id){
  if(phase!=='map')return;
@@ -99,18 +79,20 @@ function pick(id){
  if(!firstTry)paths[id].classList.add('wrong');
  paths[target.id].classList.add('right');
  if(!firstTry){
+   setZoom(Math.max(zoom,2));
    const hit=new DOMPoint(target.x,target.y).matrixTransform(map.getScreenCTM());
    const frame=view.getBoundingClientRect();
    view.scrollBy(hit.x-frame.left-frame.width/2,hit.y-frame.top-frame.height/2);
  }
- $('status').textContent=firstTry?'Верно!':'Это '+regions[id].n+'. Зелёным показан правильный ответ — '+target.n+'.';
+ $('stage').textContent=firstTry?'Верно!':'Правильный ответ · выделен зелёным';
+ $('question').textContent=target.n;
  if(mode==='board'){
-   phase='type';$('stage').textContent='У ДОСКИ · ШАГ 2 ИЗ 2';
-   $('question').textContent=target.n+' · '+cityHint(target);
+   phase='type';
+   $('stage').textContent=(firstTry?'Верно':'Правильный регион выделен зелёным')+' · Введи город';
    $('form').hidden=false;$('answer').focus();
-   labels();
+ 
  }else{
-   if(mode==='cities')$('status').textContent+=' '+target.n+' — '+target.c+'.';
+   if(mode==='cities')$('question').textContent=target.c+' — '+target.n;
    finish(firstTry);
  }
 }
@@ -118,7 +100,8 @@ const normalize=s=>s.trim().toLowerCase().replace(/ё/g,'е').replace(/[\s‐‑
 $('form').onsubmit=e=>{
  e.preventDefault();if(phase!=='type'||!$('answer').value.trim())return;
  const ok=normalize($('answer').value)===normalize(target.c);
- $('status').textContent=(ok?'Верно! ':'Правильный ответ: ')+target.n+' — '+target.c+'.';
+ $('stage').textContent=ok?'Верно!':'Правильный ответ';
+ $('question').textContent=target.n+' — '+target.c;
  firstTry=firstTry&&ok;finish(ok);
 };
 $('next').onclick=round;
@@ -126,7 +109,9 @@ function changeMode(value){
  mode=value;bag=[];document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
  round();
 }
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{changeMode(b.dataset.mode);$('modes').close()});
+$('menu').onclick=()=>$('modes').showModal();
+$('resume').onclick=()=>$('modes').close();
 function shop(){
  const left=regions.length-progress.ids.length;
  $('count').textContent='Открыто '+progress.ids.length+' из 89';
@@ -141,7 +126,9 @@ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
  if(n>progress.coins||n>pool.length)return;
  const opened=shuffled(pool).slice(0,n);
  progress.coins-=n;progress.ids.push(...opened.map(r=>r.id));save();
- bag=shuffled(progress.ids);shop();labels();
+ bag=shuffled(progress.ids);shop();
  $('receipt').textContent='Добавлено: '+opened.map(r=>r.n).join(', ')+'.';
 });
-refresh();changeMode('names');window.addEventListener('resize',labels);
+refresh();changeMode('names');
+if(window.matchMedia('(max-width:650px) and (orientation:portrait)').matches)setZoom(2.2);
+
