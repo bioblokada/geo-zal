@@ -13,3 +13,6 @@ form{display:flex;align-items:center;gap:6px;background:#172729;padding:6px;bord
 dialog{width:min(410px,95vw);max-height:85dvh;overflow:auto;background:#253538;color:inherit;border:1px solid #788780;border-radius:20px;padding:22px}dialog::backdrop{background:#101b1eba}nav{display:grid;gap:7px;margin:16px 0}details{font-size:15px;margin:18px 0}summary{cursor:pointer}a{color:#9de3cb}#owned{max-height:35vh;overflow:auto}#purchases{display:flex;gap:6px}[hidden]{display:none!important}
 @media(max-width:650px) and (orientation:portrait){.question{top:66px;max-width:94%;width:max-content}.controls{flex-direction:column;bottom:75px}#viewport svg{padding-block:75px}footer{bottom:18px}}
 @media(max-height:480px){.question{max-width:54%;padding:4px 12px}.question h2{font-size:21px}.question small{font-size:13px}}
+
+#region-labels text{font-family:system-ui,sans-serif;font-weight:650;fill:#fff;paint-order:stroke;stroke:#233238;stroke-width:3px;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;user-select:none}
+#region-labels line{stroke:#fff;stroke-opacity:.8;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}

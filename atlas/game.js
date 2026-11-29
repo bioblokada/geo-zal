@@ -139,6 +139,34 @@ const bounds = $('shapes').getBBox();
 $('map').setAttribute('viewBox',[bounds.x-12,bounds.y-14,bounds.width+24,bounds.height+28].join(' '));
 const view=$('viewport'), map=$('map');
 let zoom=1, mode='names', bag=[], target, phase, firstTry, selected;
+let labelFrame=0;
+function scheduleLabels(){
+  if(labelFrame)return;
+  labelFrame=requestAnimationFrame(()=>{
+    labelFrame=0;
+    const layer=$('region-labels');
+    layer.replaceChildren();
+    if(mode!=='cities')return;
+    const scale=map.getScreenCTM().a;
+    const occupied=[];
+    for(const id of progress.ids){
+      const r=regions[id];
+      const label=element('text',{'text-anchor':'middle','dominant-baseline':'central','font-size':15/scale,x:r.x,y:r.y},layer);
+      label.textContent=r.n;
+      const width=label.getBBox().width;
+      let y=r.y;
+      while(occupied.some(b=>Math.abs(b.x-r.x)<(b.width+width)/2+4/scale && Math.abs(b.y-y)<20/scale))y+=21/scale;
+      label.setAttribute('y',y);
+      if(y!==r.y){
+        const line=element('line',{x1:r.x,y1:r.y,x2:r.x,y2:y-8/scale},layer);
+        layer.prepend(line);
+      }
+      label.onclick=()=>pick(id);
+      occupied.push({x:r.x,y,width});
+    }
+  });
+}
+window.addEventListener('resize',scheduleLabels);
 function setZoom(value, x=view.clientWidth/2, y=view.clientHeight/2){
   const next=Math.min(32,Math.max(1,value));
   const ratio=next/zoom;
@@ -148,6 +176,7 @@ function setZoom(value, x=view.clientWidth/2, y=view.clientHeight/2){
   map.style.width=map.style.height=zoom*100+'%';
   view.scrollLeft=left;
   view.scrollTop=top;
+  scheduleLabels();
   $('plus').disabled=zoom===32;
   $('minus').disabled=zoom===1;
 }
@@ -313,7 +342,7 @@ $('form').onsubmit=e=>{
 };
 $('next').onclick=round;
 function changeMode(value){
- mode=value;bag=[];reverseTour=false;visibleStage=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ mode=value;scheduleLabels();bag=[];reverseTour=false;visibleStage=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
  round();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{changeMode(b.dataset.mode);$('modes').close()});
@@ -333,7 +362,7 @@ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
  if(n>progress.coins || n>regions.length-progress.ids.length)return;
  const opened=nextRegions(progress.ids,n);
  progress.coins-=n;progress.ids.push(...opened.map(r=>r.id));save();
- reverseTour=true;bag=practiceQueue();shop();
+ reverseTour=true;bag=practiceQueue();shop();scheduleLabels();
  $('receipt').textContent='Добавлено: '+opened.map(r=>r.n).join(', ')+'.';
 });
 save();changeMode('names');
