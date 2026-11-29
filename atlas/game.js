@@ -48,15 +48,53 @@ const bounds = $('shapes').getBBox();
 $('map').setAttribute('viewBox',[bounds.x-12,bounds.y-14,bounds.width+24,bounds.height+28].join(' '));
 const view=$('viewport'), map=$('map');
 let zoom=1, mode='names', bag=[], target, phase, firstTry, selected;
-function setZoom(value){
-  const x=(view.scrollLeft+view.clientWidth/2)/(view.clientWidth*zoom);
-  const y=(view.scrollTop+view.clientHeight/2)/(view.clientHeight*zoom);
-  zoom=Math.min(32,Math.max(1,value));
+function setZoom(value, x=view.clientWidth/2, y=view.clientHeight/2){
+  const next=Math.min(32,Math.max(1,value));
+  const ratio=next/zoom;
+  const left=(view.scrollLeft+x)*ratio-x;
+  const top=(view.scrollTop+y)*ratio-y;
+  zoom=next;
   map.style.width=map.style.height=zoom*100+'%';
-  view.scrollLeft=x*view.clientWidth*zoom-view.clientWidth/2;
-  view.scrollTop=y*view.clientHeight*zoom-view.clientHeight/2;
-
+  view.scrollLeft=left;
+  view.scrollTop=top;
+  $('plus').disabled=zoom===32;
+  $('minus').disabled=zoom===1;
 }
+
+const fingers=new Map();
+let dragged=false;
+function span(points){
+  return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
+}
+view.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'){dragged=false;return}
+  if(!fingers.size)dragged=false;
+  fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  event.target.setPointerCapture(event.pointerId);
+  if(fingers.size>1)dragged=true;
+});
+view.addEventListener('pointermove',event=>{
+  const last=fingers.get(event.pointerId);
+  if(!last)return;
+  const dx=event.clientX-last.x, dy=event.clientY-last.y;
+  if(fingers.size===1 && !dragged && Math.hypot(dx,dy)<5)return;
+  dragged=true;
+  const before=[...fingers.values()];
+  fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(fingers.size===1){view.scrollBy(-dx,-dy);return}
+  if(fingers.size!==2 || span(before)<1)return;
+  const frame=view.getBoundingClientRect();
+  const x=(before[0].x+before[1].x)/2-frame.left;
+  const y=(before[0].y+before[1].y)/2-frame.top;
+  setZoom(zoom*span([...fingers.values()])/span(before),x,y);
+  view.scrollBy(-dx/2,-dy/2);
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  view.addEventListener(type,event=>fingers.delete(event.pointerId));
+}
+view.addEventListener('click',event=>{
+  if(dragged && event.detail){event.stopPropagation();event.preventDefault()}
+},true);
 $('plus').onclick=()=>setZoom(zoom*1.7);
 $('minus').onclick=()=>setZoom(zoom/1.7);
 $('reset').onclick=()=>setZoom(1);
