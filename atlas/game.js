@@ -139,7 +139,6 @@ function refresh(){
 function save(){try{localStorage.setItem(key,JSON.stringify(progress))}catch{}refresh()}
 function cityHint(r){
  if(r.c===r.n) return 'город федерального значения';
- if(r.id===20)return 'город, традиционно указываемый для Московской области в атласах';
  if(r.n==='Херсонская область')return 'временный административный центр по российскому перечню';
  return /республик/i.test(r.n)?'столица':'административный центр';
 }
@@ -147,7 +146,7 @@ function round(){
   if(!bag.length)bag=practiceQueue();
   target=regions[bag.pop()]; frameStage(target.id); phase='map'; firstTry=true; selected=null;
   for(const p of paths)p.classList.remove('right','wrong');
-  $('stage').textContent=mode==='cities' ? (target.id===20?'Найди область по городу из атласа':cityHint(target)==='город федерального значения'?'Покажи федеральный город':'Найди субъект по городу') : mode==='board'?'У доски · Покажи на карте':'Где находится?';
+  $('stage').textContent=mode==='cities' ? (target.id===20?'Правительство какой области находится в этом городе?':cityHint(target)==='город федерального значения'?'Покажи федеральный город':'Найди субъект по городу') : mode==='board'?'У доски · Покажи на карте':'Где находится?';
   $('question').textContent=mode==='cities'?target.c:target.n;
   $('status').textContent='';
   $('next').hidden=$('form').hidden=true;
@@ -175,7 +174,7 @@ function pick(id){
  $('question').textContent=target.n;
  if(mode==='board'){
    phase='type';
-   $('stage').textContent=(firstTry?'Верно':'Правильный регион выделен зелёным')+' · Введи город';
+   $('stage').textContent=(firstTry?'Верно':'Правильный регион выделен зелёным')+(target.id===20?' · В каком городе находится правительство области?':' · Введи город');
    $('form').hidden=false;$('answer').focus();
  
  }else{
