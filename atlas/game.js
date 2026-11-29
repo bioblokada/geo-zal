@@ -1,13 +1,34 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const start = [34,15,60,0,9];
+// Each stage covers one part of the map. Purchases advance along this route.
+const stages = [
+  [12, 20, 19, 58, 38],
+  [39, 42, 37, 77, 44, 36],
+  [79, 51, 30, 68, 31, 32],
+  [70, 29, 52, 6, 64],
+  [47, 69, 55, 49, 3, 50, 14],
+  [84, 85, 86, 83, 87, 88],
+  [28, 27, 25, 1, 10],
+  [66, 46, 80, 65, 62],
+  [26, 24, 21, 67, 48],
+  [33, 53, 45, 41, 35],
+  [40, 23, 34, 78, 43],
+  [82, 22, 81, 15, 54],
+  [18, 16, 59, 63, 5, 4],
+  [11, 57, 75, 76, 13, 60],
+  [71, 0, 56, 72, 61],
+  [7, 17, 8, 2],
+  [74, 73, 9],
+];
+const route = stages.flat();
+const start = stages[0];
 const key = 'my-atlas.collection.v1';
 let progress = {ids:[...start], coins:0};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
-  if (saved && Array.isArray(saved.ids) && start.every(id=>saved.ids.includes(id)) &&
+  if (saved && Array.isArray(saved.ids) && saved.ids.length>=5 &&
       saved.ids.every(id=>Number.isInteger(id) && regions[id]) && Number.isSafeInteger(saved.coins) && saved.coins>=0) {
-    progress = {ids:[...new Set(saved.ids)],coins:saved.coins};
+    progress = {ids:[...new Set([...start,...saved.ids])],coins:saved.coins};
   }
 } catch {}
 const paths = [];
@@ -44,6 +65,34 @@ function shuffled(list){
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  return a;
 }
+function practiceStages(){
+  // Older collections can contain faraway regions. They enter practice when reached.
+  const end=route.findIndex(id=>!progress.ids.includes(id));
+  const active=new Set(end<0?route:route.slice(0,end));
+  return stages.map(group=>group.filter(id=>active.has(id))).filter(group=>group.length);
+}
+let reverseTour=false, visibleStage=null;
+function practiceQueue(){
+  const groups=practiceStages();
+  if(reverseTour)groups.reverse();
+  reverseTour=!reverseTour;
+  return groups.flatMap(shuffled).reverse();
+}
+function frameStage(id){
+  const group=practiceStages().find(group=>group.includes(id));
+  const signature=group.join(',');
+  if(signature===visibleStage)return;
+  visibleStage=signature;
+  const points=group.map(i=>regions[i]);
+  const xs=points.map(r=>r.x), ys=points.map(r=>r.y);
+  const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
+  setZoom(1);
+  const scale=map.getScreenCTM().a;
+  setZoom(Math.min(12,view.clientWidth/(scale*(right-left+55)),view.clientHeight*.72/(scale*(bottom-top+55))));
+  const center=new DOMPoint((left+right)/2,(top+bottom)/2).matrixTransform(map.getScreenCTM());
+  const frame=view.getBoundingClientRect();
+  view.scrollBy(center.x-frame.left-frame.width/2,center.y-frame.top-frame.height/2);
+}
 function refresh(){
   $('wallet').textContent=progress.ids.length+' / 89　·　🪙 '+progress.coins;
   const colors=['#dc9e4a','#7aaacc','#aa88bd','#64a99c','#c6ae67','#be9185'];
@@ -57,8 +106,8 @@ function cityHint(r){
  return /республик/i.test(r.n)?'столица':'административный центр';
 }
 function round(){
-  if(!bag.length)bag=shuffled(progress.ids);
-  target=regions[bag.pop()]; phase='map'; firstTry=true; selected=null;
+  if(!bag.length)bag=practiceQueue();
+  target=regions[bag.pop()]; frameStage(target.id); phase='map'; firstTry=true; selected=null;
   for(const p of paths)p.classList.remove('right','wrong');
   $('stage').textContent=mode==='cities' ? (target.id===20?'Найди область по городу из атласа':cityHint(target)==='город федерального значения'?'Покажи федеральный город':'Найди субъект по городу') : mode==='board'?'У доски · Покажи на карте':'Где находится?';
   $('question').textContent=mode==='cities'?target.c:target.n;
@@ -70,7 +119,7 @@ function round(){
 function finish(ok){
   phase='done';$('form').hidden=true;$('next').hidden=false;
   if(ok && firstTry){progress.coins++;save()}
-  if(!firstTry && !bag.includes(target.id))bag.unshift(target.id);
+  if(!firstTry && !bag.includes(target.id))bag.splice(Math.max(0,bag.length-2),0,target.id);
 
 }
 function pick(id){
@@ -106,7 +155,7 @@ $('form').onsubmit=e=>{
 };
 $('next').onclick=round;
 function changeMode(value){
- mode=value;bag=[];document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ mode=value;bag=[];reverseTour=false;visibleStage=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
  round();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{changeMode(b.dataset.mode);$('modes').close()});
@@ -117,18 +166,16 @@ function shop(){
  $('count').textContent='Открыто '+progress.ids.length+' из 89';
  $('balance').textContent='Монеты: '+progress.coins;
  document.querySelectorAll('[data-buy]').forEach(b=>{const n=Number(b.dataset.buy);b.disabled=n>left || n>progress.coins});
- $('owned').replaceChildren(...progress.ids.map(id=>{const li=document.createElement('li');li.textContent=regions[id].n;return li}));
+ $('owned').replaceChildren(...progress.ids.map(id=>{const li=document.createElement('li');li.textContent=regions[id].n+(practiceStages().flat().includes(id)?'':' · позже по маршруту');return li}));
 }
 $('shop').onclick=()=>{$('receipt').textContent='';shop();$('collection').showModal()};
 $('close').onclick=()=>$('collection').close();
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
- const n=Number(b.dataset.buy), pool=regions.filter(r=>!progress.ids.includes(r.id));
+ const n=Number(b.dataset.buy), pool=route.filter(id=>!progress.ids.includes(id)).map(id=>regions[id]);
  if(n>progress.coins||n>pool.length)return;
- const opened=shuffled(pool).slice(0,n);
+ const opened=pool.slice(0,n);
  progress.coins-=n;progress.ids.push(...opened.map(r=>r.id));save();
- bag=shuffled(progress.ids);shop();
+ reverseTour=true;bag=practiceQueue();shop();
  $('receipt').textContent='Добавлено: '+opened.map(r=>r.n).join(', ')+'.';
 });
-refresh();changeMode('names');
-if(window.matchMedia('(max-width:650px) and (orientation:portrait)').matches)setZoom(2.2);
-
+save();changeMode('names');
