@@ -136,8 +136,9 @@ for (const r of [...regions].sort((a,b)=>b.a-a.a)) {
   paths[r.id]=path;
 }
 const bounds = $('shapes').getBBox();
-$('map').setAttribute('viewBox',[bounds.x-12,bounds.y-14,bounds.width+24,bounds.height+28].join(' '));
 const view=$('viewport'), map=$('map');
+const world={x:bounds.x-12,y:bounds.y-14,w:bounds.width+24,h:bounds.height+28};
+const camera={x:world.x+world.w/2,y:world.y+world.h/2};
 let zoom=1, mode='names', bag=[], target, phase, firstTry, selected;
 let labelFrame=0;
 function scheduleLabels(){
@@ -148,14 +149,24 @@ function scheduleLabels(){
     layer.replaceChildren();
     if(mode!=='cities')return;
     const scale=map.getScreenCTM().a;
+    if(!Number.isFinite(scale) || scale<=0)return;
     const occupied=[];
-    for(const id of progress.ids){
-      const r=regions[id];
+    const visible=progress.ids.map(id=>regions[id]).filter(r=>
+      Math.abs(r.x-camera.x)*scale<view.clientWidth/2+40 &&
+      Math.abs(r.y-camera.y)*scale<view.clientHeight/2+40);
+    for(const r of visible){
+      const id=r.id;
       const label=element('text',{'text-anchor':'middle','dominant-baseline':'central','font-size':15/scale,x:r.x,y:r.y},layer);
       label.textContent=r.n;
       const width=label.getBBox().width;
       let y=r.y;
-      while(occupied.some(b=>Math.abs(b.x-r.x)<(b.width+width)/2+4/scale && Math.abs(b.y-y)<20/scale))y+=21/scale;
+      // Keep neighbouring regions' tap targets clear, including those labelled later.
+      for(let row=0;row<visible.length*3;row++){
+        const overlaps=occupied.some(b=>Math.abs(b.x-r.x)<(b.width+width)/2+4/scale && Math.abs(b.y-y)<20/scale);
+        const coversPoint=visible.some(other=>other.id!==id && Math.abs(other.x-r.x)<width/2+9/scale && Math.abs(other.y-y)<18/scale);
+        if(!overlaps && !coversPoint)break;
+        y=r.y+(row+1)*21/scale;
+      }
       label.setAttribute('y',y);
       if(y!==r.y){
         const line=element('line',{x1:r.x,y1:r.y,x2:r.x,y2:y-8/scale},layer);
@@ -166,17 +177,35 @@ function scheduleLabels(){
     }
   });
 }
-window.addEventListener('resize',scheduleLabels);
+function baseScale(){return Math.min(view.clientWidth/world.w,view.clientHeight/world.h)}
+function drawCamera(){
+  const scale=baseScale()*zoom;
+  if(!scale)return;
+  const w=view.clientWidth/scale,h=view.clientHeight/scale;
+  const marginX=Math.max(0,(world.w-w)/2),marginY=Math.max(0,(world.h-h)/2);
+  const midX=world.x+world.w/2,midY=world.y+world.h/2;
+  camera.x=Math.max(midX-marginX,Math.min(midX+marginX,camera.x));
+  camera.y=Math.max(midY-marginY,Math.min(midY+marginY,camera.y));
+  map.setAttribute('viewBox',[camera.x-w/2,camera.y-h/2,w,h].join(' '));
+  scheduleLabels();
+}
+function pan(dx,dy){
+  const scale=baseScale()*zoom;
+  camera.x+=dx/scale;camera.y+=dy/scale;drawCamera();
+}
+window.addEventListener('resize',drawCamera);
+view.addEventListener('wheel',event=>{event.preventDefault();pan(event.deltaX,event.deltaY)},{passive:false});
+view.addEventListener('keydown',event=>{
+  const delta={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[event.key];
+  if(delta){event.preventDefault();pan(...delta)}
+});
 function setZoom(value, x=view.clientWidth/2, y=view.clientHeight/2){
   const next=Math.min(32,Math.max(1,value));
-  const ratio=next/zoom;
-  const left=(view.scrollLeft+x)*ratio-x;
-  const top=(view.scrollTop+y)*ratio-y;
+  const shift=(1/zoom-1/next)/baseScale();
+  camera.x+=(x-view.clientWidth/2)*shift;
+  camera.y+=(y-view.clientHeight/2)*shift;
   zoom=next;
-  map.style.width=map.style.height=zoom*100+'%';
-  view.scrollLeft=left;
-  view.scrollTop=top;
-  scheduleLabels();
+  drawCamera();
   $('plus').disabled=zoom===32;
   $('minus').disabled=zoom===1;
 }
@@ -201,13 +230,13 @@ view.addEventListener('pointermove',event=>{
   dragged=true;
   const before=[...fingers.values()];
   fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-  if(fingers.size===1){view.scrollBy(-dx,-dy);return}
+  if(fingers.size===1){pan(-dx,-dy);return}
   if(fingers.size!==2 || span(before)<1)return;
   const frame=view.getBoundingClientRect();
   const x=(before[0].x+before[1].x)/2-frame.left;
   const y=(before[0].y+before[1].y)/2-frame.top;
   setZoom(zoom*span([...fingers.values()])/span(before),x,y);
-  view.scrollBy(-dx/2,-dy/2);
+  pan(-dx/2,-dy/2);
 });
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
   view.addEventListener(type,event=>fingers.delete(event.pointerId));
@@ -274,12 +303,10 @@ function frameStage(id){
   const points=group.map(i=>regions[i]);
   const xs=points.map(r=>r.x), ys=points.map(r=>r.y);
   const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
-  setZoom(1);
-  const scale=map.getScreenCTM().a;
+  const scale=baseScale();
+  camera.x=(left+right)/2;camera.y=(top+bottom)/2;
   setZoom(Math.min(12,view.clientWidth/(scale*(right-left+55)),view.clientHeight*.72/(scale*(bottom-top+55))));
-  const center=new DOMPoint((left+right)/2,(top+bottom)/2).matrixTransform(map.getScreenCTM());
-  const frame=view.getBoundingClientRect();
-  view.scrollBy(center.x-frame.left-frame.width/2,center.y-frame.top-frame.height/2);
+
 }
 function refresh(){
   $('wallet').textContent=progress.ids.length+' / 89　·　🪙 '+progress.coins;
@@ -315,10 +342,9 @@ function pick(id){
  if(!firstTry)paths[id].classList.add('wrong');
  paths[target.id].classList.add('right');
  if(!firstTry){
+   camera.x=target.x;camera.y=target.y;
    setZoom(Math.max(zoom,2));
-   const hit=new DOMPoint(target.x,target.y).matrixTransform(map.getScreenCTM());
-   const frame=view.getBoundingClientRect();
-   view.scrollBy(hit.x-frame.left-frame.width/2,hit.y-frame.top-frame.height/2);
+   visibleStage=null;
  }
  $('stage').textContent=firstTry?'Верно!':'Правильный ответ · выделен зелёным';
  $('question').textContent=target.n;
