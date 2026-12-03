@@ -259,12 +259,12 @@ function nextRegions(ids,count){
   }
   return result;
 }
-let reverseTour=false, visibleStage=null;
+let visibleStage=null;
 function practiceQueue(){
   const groups=practiceStages();
-  if(reverseTour)groups.reverse();
-  reverseTour=!reverseTour;
-  return groups.flatMap(shuffled).reverse();
+  const queue=groups.flatMap(shuffled).reverse();
+  if(queue.length>1 && queue.at(-1)===target?.id)queue.unshift(queue.pop());
+  return queue;
 }
 function frameStage(id){
   const group=practiceStages().find(group=>group.includes(id));
@@ -306,7 +306,7 @@ function round(){
 function finish(ok){
   phase='done';$('form').hidden=true;$('next').hidden=false;
   if(ok && firstTry){progress.coins++;save()}
-  if(!firstTry && !bag.includes(target.id))bag.splice(Math.max(0,bag.length-2),0,target.id);
+  // Every active region gets one turn, including those missed in the previous lap.
 
 }
 function pick(id){
@@ -342,7 +342,7 @@ $('form').onsubmit=e=>{
 };
 $('next').onclick=round;
 function changeMode(value){
- mode=value;scheduleLabels();bag=[];reverseTour=false;visibleStage=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ mode=value;scheduleLabels();bag=[];visibleStage=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
  round();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{changeMode(b.dataset.mode);$('modes').close()});
@@ -360,9 +360,11 @@ $('close').onclick=()=>$('collection').close();
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
  const n=Number(b.dataset.buy);
  if(n>progress.coins || n>regions.length-progress.ids.length)return;
+ const previouslyActive=connectedRegions(progress.ids);
  const opened=nextRegions(progress.ids,n);
  progress.coins-=n;progress.ids.push(...opened.map(r=>r.id));save();
- reverseTour=true;bag=practiceQueue();shop();scheduleLabels();
+ const added=practiceStages().flat().filter(id=>!previouslyActive.has(id));
+ bag.push(...added.reverse());shop();scheduleLabels();
  $('receipt').textContent='Добавлено: '+opened.map(r=>r.n).join(', ')+'.';
 });
 save();changeMode('names');
