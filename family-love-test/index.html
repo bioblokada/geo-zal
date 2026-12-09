@@ -91,9 +91,9 @@ const questions=[
     3
   ],
   [
-    "Близкий показывает тебе смешное видео, когда ты занят. Чуть позже у тебя появляется свободная минута.",
-    "Найду его и предложу досмотреть вместе: интересно, что именно его рассмешило.",
-    "Если ему это приятно, подойду и по-дружески обниму за плечи.",
+    "Близкий с улыбкой говорит: «У меня получилось!» Как тебе хочется разделить с ним эту радость?",
+    "Отложу свои дела и попрошу: «Покажешь? Хочу посмотреть вместе с тобой».",
+    "Раскрою руки для объятия, если ему тоже хочется обняться.",
     1,
     4
   ],
@@ -329,8 +329,8 @@ function quiz(){
  const q=questions[index];
  const options=[q[1],q[2],'Свой вариант','И то, и другое'];
  app.innerHTML='<section class="question card"><div class="note">'+(index<questions.length/2?'Как я проявляю любовь':'Как я чувствую любовь')+' · '+(index+1)+' из '+questions.length+'</div><div class="meter"><i style="width:'+((index+1)*100/questions.length)+'%"></i></div><h2>'+q[0]+'</h2>'+
- options.map((answer,n)=>'<button class="choice" data-v="'+n+'" aria-pressed="'+(answers[index]===n||(n===2&&typeof answers[index]==='object'))+'">'+answer+'</button>').join('')+
- '<section id="custom" hidden><label for="own">Как было бы у тебя?</label><textarea id="own" maxlength="700" rows="3"></textarea><p class="note">ИИ OpenAI получит текст и ситуацию и определит способ заботы. Сайт сохранит баллы. Можно пропустить вопрос.</p><div class="buttons"><button class="primary" id="classify">Разобрать и засчитать</button><button id="skip">Пропустить</button></div><p role="status" id="feedback"></p></section><div class="buttons"><button id="back">'+(index?'Назад':'В профиль')+'</button></div></section>';
+ options.map((answer,n)=>'<button class="choice" data-v="'+n+'" aria-pressed="'+(n===2?typeof answers[index]==='object':answers[index]===n)+'">'+answer+'</button>').join('')+
+ '<button class="choice" id="skip" aria-pressed="'+(answers[index]===2)+'">Пропустить вопрос</button><section id="custom" hidden><label for="own">Как было бы у тебя?</label><textarea id="own" maxlength="700" rows="3"></textarea><p class="note">ИИ OpenAI получит текст и ситуацию и определит способ заботы. Сайт сохранит баллы. Можно пропустить вопрос.</p><div class="buttons"><button class="primary" id="classify">Разобрать и засчитать</button></div><p role="status" id="feedback"></p></section><div class="buttons"><button id="back">'+(index?'Назад':'В профиль')+'</button></div></section>';
  const field=document.querySelector('#own'),panel=document.querySelector('#custom'),feedback=document.querySelector('#feedback');
  field.value=customDrafts[index]||'';
  field.oninput=()=>{customDrafts[index]=field.value};
