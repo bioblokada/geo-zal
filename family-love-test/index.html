@@ -299,7 +299,7 @@ let sessionToken='';
 async function api(path,body){
  const headers={};
  if(body!==undefined)headers['Content-Type']='application/json';
- if(fromPages && sessionToken)headers.Authorization='Bearer '+sessionToken;
+ if(fromPages && sessionToken)headers['X-Family-Session']=sessionToken;
  const response=await fetch(apiOrigin+path,{method:body===undefined?'GET':'POST',headers,credentials:fromPages?'omit':'same-origin',body:body===undefined?undefined:JSON.stringify(body)});
  const data=await response.json();
  if(!response.ok){if(response.status===401 && path!='/login'){sessionToken='';login()}throw Error(data.error||'Не удалось сохранить. Попробуй ещё раз.')}
