@@ -1,0 +1,428 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#f6f5f0"><title>Как мы чувствуем и проявляем свою любовь · Между нами</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#242b33;font:17px/1.5 "DM Sans",system-ui,sans-serif}main,header{width:min(980px,calc(100% - 32px));margin:auto}header{display:flex;align-items:center;gap:12px;padding:24px 0;border-bottom:1px solid #cccfc7}header strong{font:600 24px Georgia,serif}header button{margin-left:auto}.mark{width:37px;height:37px;border:9px solid #ce884a;border-right-color:#789987;border-bottom-color:#a495b5;border-radius:50%}main{padding:clamp(28px,6vw,65px) 0 64px}h1,h2,h3,p{margin:0 0 .65em}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.04;letter-spacing:-.035em}h1{font-size:clamp(39px,6vw,68px)}h2{font-size:clamp(27px,4vw,40px)}h3{font-size:1.12rem}button,select,input{font:inherit}button,select{cursor:pointer}button,input,select{border:1px solid #b5bbb2;border-radius:12px;padding:11px 15px;color:inherit;background:white}button:hover,select:hover{border-color:#49594f}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #785a9c;outline-offset:3px}button:disabled{opacity:.55}.primary,.active{background:#344f42;color:white;border-color:#344f42}.sub{color:#536158}.card{background:#fff;border:1px solid #d5dad2;border-radius:23px;padding:clamp(20px,4vw,36px)}.intro{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center}.art{aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle at center,transparent 0 26px,#f6f5f0 27px 30px),conic-gradient(from -90deg,#d27b66 0 20%,#e1ae55 0 40%,#79a38e 0 60%,#819cbb 0 80%,#a58db6 0);width:min(90%,320px);margin:auto}.label{display:block;font-weight:650;margin:20px 0 6px}input{width:100%;margin-bottom:10px}.error{color:#9e3329;margin-top:12px}.tabs,.buttons,.pick{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.choice{width:100%;text-align:left;padding:19px;margin:6px 0}.choice[aria-pressed=true]{border:2px solid #344f42;background:#edf3ed}.meter{height:6px;background:#dfe3dd;margin:12px 0 26px;border-radius:9px;overflow:hidden}.meter i{height:100%;background:#789987;display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ring{width:142px;height:142px;border-radius:50%;margin:16px auto;display:grid;place-items:center}.ring:after{content:'';width:65%;height:65%;border-radius:50%;background:white}.row{display:flex;align-items:center;gap:8px;border-top:1px solid #e4e6df;padding:7px 0}.row b{margin-left:auto;font-variant-numeric:tabular-nums}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}.note{font-size:.92rem;color:#556359}.pick label{flex:1;min-width:120px}.pick select{width:100%}table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:right;border-bottom:1px solid #e1e4dc;padding:8px 3px}th:first-child,td:first-child{text-align:left}th{font-size:.83rem}#msg:empty{display:none}.summary{color:#344f42;font-weight:600}.question{max-width:740px;margin:auto}.question h2{line-height:1.18}
+@media(max-width:680px){.intro,.grid{grid-template-columns:1fr}.art{width:110px;margin:0 0 16px}.intro .visual{grid-row:1}header{padding:15px 0}main{padding-top:27px}.tabs button{flex:1}.ring{width:130px;height:130px}.card{border-radius:17px}}
+summary{cursor:pointer;font-weight:650}details{margin-top:24px}details p,details label{margin-top:14px}textarea{display:block;width:100%;margin-top:6px;border:1px solid #b5bbb2;border-radius:12px;padding:12px;font:inherit}li{margin:12px 0}blockquote{margin:12px 0;padding-left:16px;border-left:3px solid #789987}</style>
+<header><span class="mark" aria-hidden="true"></span><strong>Между нами</strong><button id="exit" hidden>Выйти</button></header><main><div id="app" aria-live="polite"></div><p id="msg" class="error" role="alert"></p></main>
+<script>
+const questions=[
+  [
+    "Ты приходишь домой после школы или работы. У близкого закрыта дверь. Как тебе привычнее дать знать, что ты дома?",
+    "Напишу пару слов: «Я дома. Приятно знать, что ты рядом».",
+    "Тихо постучу и предложу: «Будет перерыв — давай вместе попьём чаю?»",
+    0,
+    1
+  ],
+  [
+    "У близкого сегодня всё пошло наперекосяк.",
+    "По пути домой захвачу то, что он любит.",
+    "Молча возьмусь за одно из вечерних дел: сделаю то, о чём меня уже просили, или подхвачу то, что близкий обычно делает сам.",
+    3,
+    2
+  ],
+  [
+    "После школы или работы вы оказались дома на кухне. Как тебе обычно хочется поздороваться с близким?",
+    "Обниму, если нам обоим этого хочется.",
+    "Присяду рядом, спрошу, как прошёл день, и расскажу про свой.",
+    4,
+    1
+  ],
+  [
+    "Вечером вы оба оказались на кухне. Близкий готовит ужин. Как тебе привычнее показать, что ты рядом?",
+    "Останусь поболтать: расскажу, как прошёл день, и спрошу про его день.",
+    "Посмотрю, что осталось к ужину, и предложу конкретную помощь.",
+    1,
+    2
+  ],
+  [
+    "Утро буднего дня. Завтрак готов, до выхода в школу или на работу ещё несколько минут. Как ты проявишь тепло?",
+    "Положу близкому с собой его любимый перекус, чтобы он нашёл его позже.",
+    "Подойду обнять перед выходом, если ему тоже хочется.",
+    3,
+    4
+  ],
+  [
+    "Замечаешь, сколько всего человек сегодня успел.",
+    "Сам подхвачу то, что ещё осталось.",
+    "Скажу, что заметил его усилия и ценю их.",
+    2,
+    0
+  ],
+  [
+    "Близкий расстроен после неприятного разговора.",
+    "Сяду рядом и спрошу, хочется ли обняться.",
+    "Скажу: «Я на твоей стороне». Напомню, что именно я в нём ценю.",
+    4,
+    0
+  ],
+  [
+    "Днём вы дома, каждый занят своим. Что ты скорее сделаешь просто так?",
+    "Напишу близкому пару тёплых слов о чём-то, за что давно хотел поблагодарить.",
+    "Оставлю у его кружки маленький сюрприз, выбранный специально для него.",
+    0,
+    3
+  ],
+  [
+    "Вы встретились на кухне после суматошного дня.",
+    "Помогу закончить то, с чем близкий сейчас возится.",
+    "Предложу обняться и немного выдохнуть.",
+    2,
+    4
+  ],
+  [
+    "У вас есть шутка, понятная только вам двоим.",
+    "Подарю мелочь, которая отсылает к этой шутке.",
+    "Позову снова в то место, где эта история началась.",
+    3,
+    1
+  ],
+  [
+    "По дороге домой близкий вдруг умолкает после звонка. До дома ещё пара остановок. Что тебе ближе?",
+    "Уберу телефон и оставлю это время нам двоим: захочет — расскажет.",
+    "Скажу: «Мне понравилось, как спокойно ты ответил. Я бы на твоём месте растерялся».",
+    1,
+    0
+  ],
+  [
+    "Суббота. Близкий наконец занялся своим увлечением, а на кухне остался беспорядок после завтрака.",
+    "Уберу со стола, чтобы ему не пришлось прерываться.",
+    "Принесу ему что-нибудь вкусное, что специально для него отложил.",
+    2,
+    3
+  ],
+  [
+    "Близкий показывает тебе смешное видео, когда ты занят. Чуть позже у тебя появляется свободная минута.",
+    "Найду его и предложу досмотреть вместе: интересно, что именно его рассмешило.",
+    "Если ему это приятно, подойду и по-дружески обниму за плечи.",
+    1,
+    4
+  ],
+  [
+    "У близкого сегодня длинный список дел, среди них поход в магазин. Как тебе привычнее подключиться?",
+    "Схожу за покупками и сам разберу пакеты.",
+    "Позову сходить вдвоём: по дороге можно спокойно поболтать.",
+    2,
+    1
+  ],
+  [
+    "У вас дома вечерний фильм. Близкий уже устроился на диване.",
+    "Если обоим удобно, сяду рядом, чтобы можно было прислониться друг к другу.",
+    "Достану любимые снеки, которые припас для него к фильму.",
+    4,
+    3
+  ],
+  [
+    "Вы договорились, что к вечеру комната будет готова к приходу гостей. Близкий уже многое успел.",
+    "Отмечу, что именно он придумал удачно и как уютно стало.",
+    "Спрошу, можно ли взять оставшиеся стулья или посуду на себя.",
+    0,
+    2
+  ],
+  [
+    "Утром близкому предстоит важный разговор. До выхода минута.",
+    "Скажу несколько слов, которые мне самому хотелось бы услышать перед таким разговором.",
+    "Если ему хочется, крепко обниму перед выходом.",
+    0,
+    4
+  ],
+  [
+    "За завтраком близкий вспоминает, что сегодня у него маленькая личная годовщина. Как ты отметишь её позже?",
+    "Оставлю ему на столе небольшой подарок, связанный с этой историей.",
+    "Напишу пару строк о том, чем мне запомнился тот день.",
+    3,
+    0
+  ],
+  [
+    "Вечером близкий сидит над сложным заданием. Кажется, он совсем устал.",
+    "Подойду и предложу обняться, если ему сейчас приятно.",
+    "Возьмусь за его обычное вечернее дело, чтобы он мог закончить и отдохнуть.",
+    4,
+    2
+  ],
+  [
+    "В выходной после обеда у каждого дома свои планы. Тебе захотелось порадовать близкого.",
+    "Позову его выбрать маршрут и прогуляться вдвоём.",
+    "Сделаю для него маленькую вещь с отсылкой к его любимой игре или книге.",
+    1,
+    3
+  ],
+  [
+    "После обычного дня хочется немного отдохнуть у себя в комнате. Что тебе особенно приятно?",
+    "Кто-то сам берётся за одно из наших общих дел и даёт мне передышку.",
+    "Близкий спрашивает, хочу ли я обняться, прежде чем я пойду отдыхать.",
+    2,
+    4
+  ],
+  [
+    "Вы едете вместе утром по привычному маршруту. Какой момент тебе больше запомнится?",
+    "Мне протягивают маленькую вещицу, которую выбрали, вспомнив о моём увлечении.",
+    "Мне говорят, что вчера было особенно приятно сделать вместе со мной.",
+    3,
+    0
+  ],
+  [
+    "Ты занят у себя в комнате. Кто-то из домашних уже вернулся. Какой знак внимания тебе особенно приятен?",
+    "Меня позовут посидеть вместе, когда я освобожусь, даже если всего на пять минут.",
+    "Мне придёт короткое тёплое сообщение: «Я уже дома. Рад, что сегодня увидимся».",
+    1,
+    0
+  ],
+  [
+    "Дома знают, что неделя у тебя непростая.",
+    "Кто-то оставил мне любимое угощение.",
+    "Кто-то сам разобрался с делом, о котором мне пришлось бы помнить.",
+    3,
+    2
+  ],
+  [
+    "Вы оба дома в середине дня. Каждый занимался своим, а теперь появилась пауза. Что тебе приятнее?",
+    "Близкий подходит, и мы обнимаемся, если обоим хочется.",
+    "Меня зовут попить чаю вдвоём и послушать трек, который я давно хотел показать.",
+    4,
+    1
+  ],
+  [
+    "Обычный день внезапно стал приятнее. Что сильнее запомнится?",
+    "Меня позвали в наше любимое место, просто чтобы побыть вместе.",
+    "Мне принесли что-то со словами «Увидел и сразу подумал о тебе».",
+    1,
+    3
+  ],
+  [
+    "За ужином ты рассказываешь о непростом моменте сегодняшнего дня.",
+    "Близкий замечает, с чем мне удалось справиться, и говорит об этом.",
+    "Близкий берёт меня за руку или обнимает так, как мне нравится.",
+    0,
+    4
+  ],
+  [
+    "Ты давно откладываешь скучное дело.",
+    "Близкий остаётся со мной, и за разговорами время пролетает.",
+    "Близкий берёт на себя самую муторную часть.",
+    1,
+    2
+  ],
+  [
+    "Вспоминаешь свой день рождения. Какой момент тебе ближе?",
+    "Тот, когда близкий человек крепко меня обнял.",
+    "Тот, когда я развернул подарок и понял, как точно он выбран.",
+    4,
+    3
+  ],
+  [
+    "Сегодня ты много сделал для всех дома.",
+    "Кто-то сам подхватил следующую заботу и дал мне передохнуть.",
+    "Мне сказали, что именно я сделал и почему это так важно.",
+    2,
+    0
+  ],
+  [
+    "Ты сам разобрался с делом, о котором раньше дома часто напоминали. Что было бы особенно приятно потом?",
+    "Мы встречаемся в коридоре и по привычке даём друг другу пять.",
+    "Кто-то без просьбы подхватывает следующее общее дело, пока я отдыхаю.",
+    4,
+    2
+  ],
+  [
+    "Ты делишься планом, на что хочешь накопить карманные или отложенные деньги. Какой отклик согрел бы тебя?",
+    "Близкий помнит, зачем мне это нужно, и говорит, что ценит мою настойчивость.",
+    "Через несколько дней мне дарят маленькую вещь, связанную с моим увлечением.",
+    0,
+    3
+  ],
+  [
+    "Ты пришёл домой и попросил полчаса тишины. Позже выходишь из комнаты. Как тебе хочется встретиться?",
+    "Мне улыбаются и говорят: «Как здорово тебя видеть».",
+    "Для меня освобождают место на кухне, и мы без спешки сидим вместе.",
+    0,
+    1
+  ],
+  [
+    "Перед выходом ты замечаешь, что почти опаздываешь. Какой утренний жест ты потом вспомнишь с теплом?",
+    "Кто-то сам наполняет мою бутылку водой, пока я собираюсь.",
+    "В рюкзаке нахожу маленький сюрприз, выбранный накануне специально для меня.",
+    2,
+    3
+  ],
+  [
+    "День прошёл нормально, но вечером тебе хочется немного близости. Что ты охотнее выберешь?",
+    "Сыграть одну партию вдвоём, отложив телефоны.",
+    "Посидеть, положив голову близкому на плечо, если обоим удобно.",
+    1,
+    4
+  ],
+  [
+    "Ты увлёкся музыкой, фильмом или игрой, которые дома мало кому знакомы. Как ты заметишь интерес к себе?",
+    "Мне дарят небольшую вещь, которую может оценить именно любитель этой истории.",
+    "Близкий просит показать любимый момент и проводит со мной время за этим занятием.",
+    3,
+    1
+  ],
+  [
+    "Вы с близким вчера поспорили о времени в телефоне. Сегодня уже спокойно поговорили. Что поможет почувствовать тепло после разговора?",
+    "Мы обнимемся, если обоим этого захочется.",
+    "Я услышу, что близкий понял из моих слов и за что он меня ценит.",
+    4,
+    0
+  ],
+  [
+    "Вечером ты понимаешь, что не успеваешь закончить то, что обещал. Ты предупредил об этом. Что бы тебя поддержало?",
+    "Кто-то берёт на себя конкретную часть работы, о которой мы договорились.",
+    "Близкий остаётся рядом, включает музыку, и мы проводим этот час вместе.",
+    2,
+    1
+  ],
+  [
+    "Близкий помнит, что по утрам тебе трудно собраться с мыслями. Какое приветствие приятно именно тебе?",
+    "Возле моей чашки лежит любимое лакомство, которое для меня приберегли.",
+    "При встрече мне протягивают руку или обнимают, как у нас принято.",
+    3,
+    4
+  ],
+  [
+    "У всех был насыщенный день, а ты успел приготовить что-то на ужин. Какой момент тебе ближе?",
+    "Кто-то за столом говорит, что ему особенно понравилось, и благодарит меня.",
+    "После еды близкий сам берётся за сковородку и тарелки.",
+    0,
+    2
+  ]
+]
+;
+const labels=['Тёплые слова','Время вдвоём','Помощь делом','Подарки со смыслом','Прикосновения'];
+const colors=['#d27b66','#e1ae55','#79a38e','#819cbb','#a58db6'];
+const app=document.querySelector('#app'),msg=document.querySelector('#msg'),exit=document.querySelector('#exit');
+let state,customDrafts=[],answers=[],index=0,mode='home',pair=[];
+function listen(sel,fn){document.querySelector(sel).addEventListener('click',fn)}
+const fromPages=location.origin==='https://bioblokada.github.io';
+const apiOrigin=fromPages?'https://mezhdu-nami-four-k7p4.goodlyplume32.chatgpt.site':'';
+let sessionToken='';
+async function api(path,body){
+ const headers={};
+ if(body!==undefined)headers['Content-Type']='application/json';
+ if(fromPages && sessionToken)headers.Authorization='Bearer '+sessionToken;
+ const response=await fetch(apiOrigin+path,{method:body===undefined?'GET':'POST',headers,credentials:fromPages?'omit':'same-origin',body:body===undefined?undefined:JSON.stringify(body)});
+ const data=await response.json();
+ if(!response.ok){if(response.status===401 && path!='/login'){sessionToken='';login()}throw Error(data.error||'Не удалось сохранить. Попробуй ещё раз.')}
+ if(fromPages && path==='/login')sessionToken=data.session;
+ if(path==='/logout')sessionToken='';
+ return data;
+}
+function guarded(fn){return async function(e){msg.textContent='';let el=e.currentTarget;el.disabled=true;try{await fn(e)}catch(err){msg.textContent=err.message}finally{el.disabled=false}}}
+function login(){state=null;exit.hidden=true;msg.textContent='';app.innerHTML='<section class="intro"><div><h1>Как мы чувствуем и проявляем свою любовь</h1><p class="sub">40 ситуаций из семейной жизни: 20 о том, как ты проявляешь любовь, и 20 о том, как ты её чувствуешь. Выбери то, что ближе тебе, и посмотри на свои два колеса заботы.</p><form class="card"><label class="label" for="pwd">Личный пароль</label><input id="pwd" type="password" autocomplete="current-password" required placeholder="Введи свой пароль"><button class="primary">Открыть мой профиль</button></form></div><div class="visual"><div class="art" aria-hidden="true"></div></div></section>';document.querySelector('form').onsubmit=guarded(async e=>{e.preventDefault();await api('/login',{key:document.querySelector('#pwd').value.trim()});await load()})}
+async function load(){state=await api('/state');exit.hidden=false;pair=[state.me,(state.me+1)%4];home()}
+exit.onclick=guarded(async()=>{await api('/logout',{});answers=[];login()});
+function tabs(){return '<div class="tabs"><button id="my" class="'+(mode==='home'?'active':'')+'">Мой профиль</button><button id="two" class="'+(mode==='pair'?'active':'')+'">Где мы пересекаемся</button><button id="talk" class="'+(mode==='talk'?'active':'')+'">Темы для разговора</button></div>'}
+function bindTabs(){listen('#talk',()=>conversation());listen('#my',guarded(async()=>{state=await api('/state');home()}));listen('#two',guarded(async()=>{state=await api('/state');compare()}))}
+function percentages(s){const total=s.reduce((a,b)=>a+b,0);if(!total)return s.map(()=>0);let exact=s.map(n=>100*n/total),p=exact.map(Math.floor);let left=100-p.reduce((a,b)=>a+b,0);exact.map((v,i)=>[v-p[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(x=>p[x[1]]++);return p}
+function dot(i){return '<i class="dot" style="background:'+colors[i]+'"></i>'}
+function wheel(s,title){if(!s.some(Boolean))return '<section class="card"><h2>'+title+'</h2><p>Для расчёта процентов пока нет засчитанных ответов в этой части.</p></section>';let p=percentages(s),at=0;let stops=p.map((v,i)=>{let from=at;at+=v;return colors[i]+' '+from+'% '+at+'%'});return '<section class="card"><h2>'+title+'</h2><div class="ring" aria-hidden="true" style="background:conic-gradient('+stops.join(',')+')"></div>'+labels.map((n,i)=>'<div class="row">'+dot(i)+n+'<b>'+p[i]+'%</b></div>').join('')+'</section>'}
+function home(){mode='home';msg.textContent='';let s=state.profiles[state.me];app.innerHTML='<h1>'+state.people[state.me]+'</h1>'+tabs()+(s?'<div class="grid">'+wheel(s[0],'Как я проявляю любовь')+wheel(s[1],'Как я чувствую любовь')+'</div><p class="note">Проценты показывают долю твоих выборов в каждой половине теста. «И то, и другое» даёт по половине балла каждому способу. Распознанный свой ответ даёт один балл соответствующему способу.</p><div class="buttons"><button class="primary" id="discuss">Выбрать тему для разговора</button></div><button id="start">Пройти заново</button>':'<section class="card"><h2>Что тебе ближе?</h2><p>Выбери близкий тебе ответ. Можно отметить «Свой вариант» или «И то, и другое», даже если сделал бы одно за другим. После теста четверо участников увидят итоговые проценты и смогут посмотреть, где ваши ответы пересекаются. Отдельные ответы останутся при тебе.</p><button class="primary" id="start">Начать тест</button></section>');bindTabs();if(s)listen('#discuss',()=>conversation());listen('#start',()=>{answers=[];customDrafts=[];index=0;quiz()})}
+async function advance(choice){
+ answers[index]=choice;
+ if(index<questions.length-1){index++;quiz();return}
+ app.querySelectorAll('button').forEach(button=>button.disabled=true);
+ try{await api('/finish',{answers});await load();window.scrollTo(0,0)}
+ catch(error){quiz();throw error}
+}
+function quiz(){
+ msg.textContent='';
+ const q=questions[index];
+ const options=[q[1],q[2],'Свой вариант','И то, и другое'];
+ app.innerHTML='<section class="question card"><div class="note">'+(index<questions.length/2?'Как я проявляю любовь':'Как я чувствую любовь')+' · '+(index+1)+' из '+questions.length+'</div><div class="meter"><i style="width:'+((index+1)*100/questions.length)+'%"></i></div><h2>'+q[0]+'</h2>'+
+ options.map((answer,n)=>'<button class="choice" data-v="'+n+'" aria-pressed="'+(answers[index]===n||(n===2&&typeof answers[index]==='object'))+'">'+answer+'</button>').join('')+
+ '<section id="custom" hidden><label for="own">Как было бы у тебя?</label><textarea id="own" maxlength="700" rows="3"></textarea><p class="note">ИИ OpenAI получит текст и ситуацию и определит способ заботы. Сайт сохранит баллы. Можно пропустить вопрос.</p><div class="buttons"><button class="primary" id="classify">Разобрать и засчитать</button><button id="skip">Пропустить</button></div><p role="status" id="feedback"></p></section><div class="buttons"><button id="back">'+(index?'Назад':'В профиль')+'</button></div></section>';
+ const field=document.querySelector('#own'),panel=document.querySelector('#custom'),feedback=document.querySelector('#feedback');
+ field.value=customDrafts[index]||'';
+ field.oninput=()=>{customDrafts[index]=field.value};
+ listen('#back',()=>{if(index){index--;quiz()}else home()});
+ listen('#skip',guarded(()=>advance(2)));
+ listen('#classify',guarded(async()=>{
+   if(!field.value.trim()){field.focus();throw Error('Напиши, как бы ты поступил или что оценил бы сам.')}
+   const buttons=Array.from(app.querySelectorAll('button'));buttons.forEach(b=>b.disabled=true);field.disabled=true;
+   feedback.textContent='Разбираю ответ…';
+   try{
+    const {category}=await api('/classify',{index,count:questions.length,text:field.value});
+    if(category===-1){feedback.textContent='Пока неясно, какой жест ты имеешь в виду. Можно уточнить или пропустить.';return}
+    await advance({category});
+   }catch(e){feedback.textContent='';throw e}
+   finally{field.disabled=false;buttons.forEach(b=>b.disabled=false)}
+ }));
+ document.querySelectorAll('[data-v]').forEach(button=>button.onclick=guarded(async()=>{
+   const value=Number(button.dataset.v);
+   if(value===2){panel.hidden=false;field.focus();return}
+   await advance(value);
+ }));
+}
+function direction(a,b) {
+  const giving = state.profiles[a][0];
+  const receiving = state.profiles[b][1];
+  const shared = labels.map((_,i)=>i).filter(i=>giving[i]>0 && receiving[i]>0);
+  const title = state.people[a]+' проявляет · '+state.people[b]+' чувствует';
+  const gestures = ['сказать, что именно ценишь в близком','побыть вдвоём и спокойно поговорить','подхватить дело, чтобы близкому стало легче','принести мелочь, которая напомнила о близком','предложить объятие, когда обоим этого хочется'];
+  const percentGive = percentages(giving), percentReceive = percentages(receiving);
+  const items = shared.map(i=>'<li><strong>'+labels[i]+'</strong> — '+gestures[i]+'.<div class="note">'+state.people[a]+' выбирает такой способ проявить заботу в '+percentGive[i]+'% ответов. '+state.people[b]+' выбирает его как приятный знак заботы в '+percentReceive[i]+'% ответов.</div></li>');
+  return '<section class="card"><h3>'+title+'</h3>'+(items.length?'<ul>'+items.join('')+'</ul>':'<p>В ответах этой пары пока нет общих вариантов в этом направлении. Вспомните один недавний момент, когда вы почувствовали заботу друг друга.</p>')+'</section>';
+}
+function compare(){mode='pair';msg.textContent='';let [a,b]=pair;app.innerHTML='<h1>Где мы пересекаемся</h1>'+tabs()+'<div class="pick">'+pair.map((v,k)=>'<label>'+(k?'Второй участник':'Первый участник')+'<select data-k="'+k+'">'+state.people.map((n,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div><p class="sub">Здесь собраны жесты, которые один выбирал, чтобы проявить заботу, а другой — когда думал о том, как её чувствует.</p>'+(!state.profiles[a]||!state.profiles[b]?'<div class="card"><h2>Ждём результаты</h2><p>Тест ещё предстоит пройти: '+pair.filter(i=>!state.profiles[i]).map(i=>state.people[i]).join(', ')+'.</p><button id="refresh">Обновить</button></div>':'<div class="grid">'+direction(a,b)+direction(b,a)+'</div><p class="note">Какой из этих жестов вы помните в жизни? Расскажите друг другу об одном таком моменте.</p>');bindTabs();if(document.querySelector('#refresh'))listen('#refresh',guarded(async()=>{state=await api('/state');compare()}));document.querySelectorAll('select').forEach(el=>el.onchange=()=>{let k=+el.dataset.k,n=+el.value;if(n===pair[1-k])pair[1-k]=pair[k];pair[k]=n;compare()})}
+const topics = [
+  {
+    name: 'Как дать знать «я дома»',
+    scene: 'После школы один из вас пришёл домой и ушёл к себе. Другой работал за закрытой дверью и только через пару часов узнал, что вы всё это время были дома вдвоём.',
+    questions: ['Что для тебя означает закрытая дверь в этот момент? Как понять, можно ли заглянуть? Что ты чувствуешь, когда лишь через пару часов узнаёшь, что близкий дома?', 'Когда тебе хочется поболтать сразу, а когда — сначала выдохнуть в одиночестве? Как дать друг другу знать и о радости встречи, и о желании побыть в тишине?'],
+    offer: 'Давайте попробуем так: кто пришёл, говорит или пишет «я дома». Если сейчас созвон или хочется тишины, можно ответить позже: «Рад тебя видеть. Давай пересечёмся за чаем?»'
+  },
+  {
+    name: 'Вечерние разговоры',
+    scene: 'Поздно вечером кто-то приходит на кухню и начинает рассказывать, что сегодня случилось. Другой уже устал, но ему хочется услышать продолжение.',
+    questions: ['Когда ты сам приходишь рассказать про день, почему выбираешь именно этого человека? Чего ждёшь в ответ?', 'Когда к тебе приходят поговорить, как дать понять, что тебе это дорого? А если сейчас сил мало — когда вы сможете договорить?'],
+    offer: 'В следующий раз я могу спросить: «Хочешь, чтобы я просто послушал, или вместе подумаем?»'
+  },
+  {
+    name: 'Помощь на кухне',
+    scene: 'Один готовит ужин и ждёт, что кто-нибудь сам подключится. Другой заглядывает на кухню, видит, что готовка уже идёт, и уходит.',
+    questions: ['Что каждый из вас заметил в тот момент? По чему можно было понять, какая помощь пригодится?', 'Какое дело за ужином кто-то готов взять на себя целиком, чтобы каждый раз не ждать приглашения?'],
+    offer: 'Давайте я два вечера на этой неделе сам накрою на стол. Какие дни подойдут?'
+  },
+  {
+    name: 'Уборка в комнате',
+    scene: 'Один слышит «уберу потом» и думает, что договорились. К вечеру вещи всё ещё лежат на полу. Для другого это «потом» ещё не наступило.',
+    questions: ['Что для каждого означает «уже убрано»? Назовите две вещи, по которым вы оба это поймёте.', 'Какой срок подходит обоим? Кто следит за временем и как предупредит, если не успевает?'],
+    offer: 'Предлагаю выбрать день и время. Я сам поставлю напоминание, а что должно быть готово — решим вместе.'
+  },
+  {
+    name: 'Просьбы и карманные деньги',
+    scene: 'Сначала один попросил о помощи и услышал «да, потом». Позже другой попросил перевести карманные деньги и получил такой же ответ. Оба ждут. Каждый знает, что имел в виду сам.',
+    questions: ['Что ты хотел сказать своим «да, потом»? Что ты понял, когда сам услышал эти слова в ответ?', 'Если задержкой хотелось что-то показать, как сказать это прямо? Как отдельно договориться о сроке для дела и о дне перевода денег?'],
+    offer: 'Давай я сразу скажу, когда смогу. Если меня задело долгое ожидание, я скажу об этом словами.'
+  },
+  {
+    name: 'Телефон и интернет',
+    scene: 'Вспоминается спор о времени в телефоне. Один думал о том, что важное дело снова отложили. Другой — о разговоре с друзьями, который пришлось прервать.',
+    questions: ['Что в тот момент хотелось донести каждому? Что тогда осталось несказанным?', 'Как в похожей ситуации понять, срочно ли дело, и договориться, когда можно закончить разговор и переключиться?'],
+    offer: 'Когда меня зовут, я могу сразу ответить и назвать время. А когда зову сам — сказать, насколько это срочно.'
+  }
+];
+
+function conversation(selected = 0) {
+  mode = 'talk';
+  msg.textContent = '';
+  const topic = topics[selected];
+  app.innerHTML = '<h1>О чём поговорим?</h1>' + tabs() +
+    '<p class="sub">Выберите одну знакомую ситуацию. Каждый может ответить за себя или пропустить вопрос. Эти карточки открыты всей семье в любой момент.</p>' +
+    '<div class="buttons" id="topics"></div><section class="card"><h2>' + topic.name +
+    '</h2><p>' + topic.scene + '</p><ol>' + topic.questions.map(q => '<li>' + q + '</li>').join('') +
+    '</ol><details><summary>Предложить договорённость</summary><p>Как это могло бы прозвучать своими словами?</p><blockquote>' +
+    topic.offer + '</blockquote><label for="draft">Моё предложение</label><textarea id="draft" rows="3" placeholder="Что я готов попробовать и когда?"></textarea><p class="note">Черновик можно прочитать вслух. Он останется только на этом экране до смены темы.</p></details></section>';
+  bindTabs();
+  topics.forEach((item, i) => {
+    const button = document.createElement('button');
+    button.textContent = item.name;
+    button.className = i === selected ? 'active' : '';
+    button.setAttribute('aria-pressed', String(i === selected));
+    button.onclick = () => { if (i !== selected) conversation(i); };
+    document.querySelector('#topics').append(button);
+  });
+}
+
+load().catch(e=>{if(!document.querySelector('form')){login();msg.textContent=e.message}});
+</script></html>
