@@ -327,9 +327,9 @@ async function advance(choice){
 function quiz(){
  msg.textContent='';
  const q=questions[index];
- const options=[q[1],q[2],'Свой вариант','И то, и другое'];
+ const options=[[0,q[1]],[1,q[2]],[3,'И то, и другое'],[2,'Свой вариант']];
  app.innerHTML='<section class="question card"><div class="note">'+(index<questions.length/2?'Как я проявляю любовь':'Как я чувствую любовь')+' · '+(index+1)+' из '+questions.length+'</div><div class="meter"><i style="width:'+((index+1)*100/questions.length)+'%"></i></div><h2>'+q[0]+'</h2>'+
- options.map((answer,n)=>'<button class="choice" data-v="'+n+'" aria-pressed="'+(n===2?typeof answers[index]==='object':answers[index]===n)+'">'+answer+'</button>').join('')+
+ options.map(([n,answer])=>'<button class="choice" data-v="'+n+'" aria-pressed="'+(n===2?typeof answers[index]==='object':answers[index]===n)+'">'+answer+'</button>').join('')+
  '<button class="choice" id="skip" aria-pressed="'+(answers[index]===2)+'">Пропустить вопрос</button><section id="custom" hidden><label for="own">Как было бы у тебя?</label><textarea id="own" maxlength="700" rows="3"></textarea><p class="note">OpenAI обработает твой текст вместе с вопросом. В профиле сохранится результат.</p><div class="buttons"><button class="primary" id="classify">Отправить</button></div><p role="status" id="feedback"></p></section><div class="buttons"><button id="back">'+(index?'Назад':'В профиль')+'</button></div></section>';
  const field=document.querySelector('#own'),panel=document.querySelector('#custom'),feedback=document.querySelector('#feedback');
  field.value=customDrafts[index]||'';
