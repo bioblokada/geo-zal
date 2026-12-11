@@ -105,6 +105,20 @@ function quiz(){
    await advance(value);
  }));
 }
+function pairInsight(giving,receiving,from,to) {
+  if (![giving,receiving].every(scores=>scores.some(n=>n>0))) return 'Для вывода нужны ответы обоих участников в этом направлении.';
+  function leaders(scores) {
+    const best = Math.max(...scores);
+    return labels.filter((_,i)=>scores[i]===best);
+  }
+  const offered = leaders(giving), valued = leaders(receiving);
+  const shared = offered.filter(label=>valued.includes(label));
+  const names = items => items.map(label=>'«'+label+'»').join(', ');
+  if (offered.length===labels.length && valued.length===labels.length)
+    return 'У обоих все пять способов набрали поровну. Можно начать с любого и вспомнить конкретный пример.';
+  if (shared.length) return 'Среди самых частых ответов у обоих — '+names(shared)+'. '+from+' выбирает это, когда проявляет заботу, а '+to+' — когда чувствует её.';
+  return from+' чаще всего проявляет заботу через '+names(offered)+'. Для '+({Гоша:'Гоши',Лена:'Лены',Тася:'Таси',Полина:'Полины'}[to]||to)+' на первом месте '+names(valued)+'.';
+}
 function direction(a,b) {
   const values = [state.profiles[a][0], state.profiles[b][1]];
   const percents = values.map(percentages);
@@ -119,7 +133,7 @@ function direction(a,b) {
     }).join('');
     return '<div class="pair-row"><strong>'+label+'</strong>'+bars+'</div>';
   }).join('');
-  return '<section class="card"><h2>'+state.people[a]+' → '+state.people[b]+'</h2>'+rows+'</section>';
+  return '<section class="card"><h2>'+state.people[a]+' → '+state.people[b]+'</h2><h3>Самое важное</h3><p class="summary">'+pairInsight(values[0],values[1],state.people[a],state.people[b])+'</p>'+rows+'</section>';
 }
 function pairDirections(reversed) {
   const buttons = [0,1].map(k => '<button data-direction="'+k+'" aria-pressed="'+(k===reversed)+'" class="'+(k===reversed?'active':'')+'">'+state.people[pair[k]]+' → '+state.people[pair[1-k]]+'</button>').join('');
